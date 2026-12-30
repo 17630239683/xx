@@ -1,0 +1,14 @@
+/* @types/node 低版本未覆盖 node:sqlite 时提供最小类型声明 */
+declare module 'node:sqlite' {
+  export interface StatementSync {
+    run(...params: unknown[]): { changes: number; lastInsertRowid: number | bigint };
+    get(...params: unknown[]): any;
+    all(...params: unknown[]): any[];
+  }
+  export class DatabaseSync {
+    constructor(path: string, options?: Record<string, unknown>);
+    exec(sql: string): void;
+    prepare(sql: string): StatementSync;
+    close(): void;
+  }
+}

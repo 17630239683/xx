@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>运行与接口说明 · 电力数智化培训平台源码工程</title>
+<style>
+:root{--theme:#2563EB;--l:#EFF4FF;--t1:#1F2937;--t2:#6B7280;--t3:#9CA3AF;--line:#E5E7EB}
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:var(--t1);font-size:13.5px;line-height:1.7;background:#F3F5F9}
+.page{max-width:1080px;margin:0 auto;background:#fff;padding:28px 32px 60px;min-height:100vh}
+.hd{border-bottom:3px solid var(--theme);padding-bottom:16px;margin-bottom:20px;display:flex}
+.hd h1{font-size:24px}.hd .sub{color:var(--t2);font-size:13px;margin-top:5px}.hd .meta{margin-left:auto;text-align:right;font-size:12px;color:var(--t2)}
+h2{font-size:16px;margin:24px 0 10px;padding-left:10px;border-left:4px solid var(--theme)}h2 span{background:var(--theme);color:#fff;border-radius:4px;font-size:12px;padding:1px 7px;margin-right:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:8px}th{background:#F5F7FA;text-align:left;padding:7px 10px;border:1px solid var(--line);font-weight:600;white-space:nowrap}td{padding:6px 10px;border:1px solid var(--line);vertical-align:top}tr:nth-child(even) td{background:#FAFBFF}
+code{background:#F1F5F9;color:#1D4ED8;border-radius:4px;padding:1px 5px;font-family:Consolas,monospace;font-size:12px}
+pre{background:#0F172A;color:#E2E8F0;border-radius:8px;padding:12px 14px;font-size:12px;line-height:1.8;overflow:auto;margin:8px 0}
+.note{background:var(--l);border:1px solid #DBE7FF;border-radius:8px;color:#3B5BDB;padding:9px 12px;font-size:12.5px;margin:10px 0}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:1px 7px;background:var(--l);color:var(--theme)}
+.foot{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--t3)}
+@media print{body{background:#fff}.page{max-width:none;padding:0}h2,table,pre{break-inside:avoid}}
+</style></head>
+<body><div class="page">
+<div class="hd"><div><h1>电力数智化培训平台 · 源码工程</h1><div class="sub">运行说明 / 权限矩阵 / 数据模型 / API 清单 / 验收结果</div></div><div class="meta"><b>V1.0</b><br>2026-12-29<br>可编译 · 可运行 · 可扩展</div></div>
+
+<h2><span>1</span>工程定位与技术栈</h2>
+<table><tr><th style="width:130px">层</th><th>技术</th><th style="width:230px">职责</th></tr>
+<tr><td>前端</td><td>Vue 3 + TypeScript + Vite 6 + Pinia + Vue Router + Element Plus + axios</td><td>组件化视图、路由守卫、状态管理、API 层</td></tr>
+<tr><td>后端</td><td>Node 22 + Express 5 + TypeScript + jsonwebtoken + node:sqlite</td><td>JWT 鉴权、服务端 RBAC、REST API、静态托管</td></tr>
+<tr><td>数据</td><td>SQLite（建表脚本 + 种子脚本），数据落盘 backend/data/training.db</td><td>9 张表、索引、外键约束</td></tr>
+<tr><td>工程</td><td>npm scripts（setup / dev / build / start / verify）</td><td>依赖安装、双进程开发、生产构建、单端口启动、自检</td></tr></table>
+<div class="note">与「原型」的区别：视图为 Vue 组件而非 innerHTML 字符串；权限由服务端中间件与 JWT 校验，前端守卫仅做体验层；业务数据落 SQLite 而非 localStorage；有 TypeScript 类型检查与生产构建。</div>
+
+<h2><span>2</span>目录结构</h2>
+<pre>training-platform/
+├─ package.json                  # 根脚本
+├─ scripts/  dev.mjs · start.mjs · verify.mjs
+├─ backend/
+│  ├─ scripts/  schema.sql（建表） · seed.sql（种子）
+│  ├─ src/  index.ts（启动+静态托管） · db.ts（连接/初始化/审计）
+│  │       ├─ middleware/auth.ts  # JWT / roles() / scope() / inClasses()
+│  │       └─ routes/  auth · classes · teaching · admin
+│  └─ dist/  data/training.db
+└─ frontend/
+   └─ src/  main.ts · App.vue · router/ · stores/ · api/ · types/
+            ├─ layout/MainLayout.vue · components/（StatusTag, FlowSteps）
+            └─ views/  Login · Dashboard · AuditLog
+                       teacher/（Classes, Courses, Grading）
+                       student/（MyTasks, MyProfile）
+                       admin/（Approvals, Users）</pre>
+
+<h2><span>3</span>运行方式</h2>
+<table><tr><th style="width:60px">步骤</th><th>命令</th><th>说明</th></tr>
+<tr><td>1</td><td><code>npm run setup</code></td><td>安装前后端依赖并初始化数据库（幂等）</td></tr>
+<tr><td>2</td><td><code>npm run dev</code></td><td>开发：API 3001 + Vite 5173（/api 已代理）</td></tr>
+<tr><td>3</td><td><code>npm run build</code></td><td>后端 tsc 编译 + 前端 vue-tsc 类型检查 + vite build</td></tr>
+<tr><td>4</td><td><code>npm start</code></td><td>生产：Express 单端口 3001 托管前端 dist 与 API</td></tr>
+<tr><td>5</td><td><code>npm run verify</code></td><td>交付自检：结构 + 编译产物 + 14 项 API 冒烟</td></tr></table>
+<div class="note">访问地址：<code>http://127.0.0.1:3001/</code>（生产/当前已启动）；开发前端 <code>http://127.0.0.1:5173/</code>。环境变量见 <code>backend/.env.example</code>。</div>
+
+<h2><span>4</span>账号与三角色权限</h2>
+<table><tr><th>角色</th><th>账号</th><th>密码</th><th>前端页面</th><th>服务端数据范围</th></tr>
+<tr><td>授课教师</td><td>teacher / teacher2</td><td>123456</td><td>工作台、班级与学员、课程与任务、批阅、流程留痕</td><td>classes.head_teacher_id = 本人</td></tr>
+<tr><td>学员</td><td>student / student2</td><td>123456</td><td>工作台、我的任务、我的成绩与档案</td><td>students.user_id = 本人</td></tr>
+<tr><td>管理员</td><td>admin</td><td>123456</td><td>工作台、班级、课程、批阅、审批、组织与权限、流程留痕</td><td>全校</td></tr></table>
+<table style="margin-top:8px"><tr><th style="width:120px">控制点</th><th>实现位置</th><th style="width:180px">越权表现</th></tr>
+<tr><td>认证</td><td><code>middleware/auth.ts → auth()</code> 解析 Bearer JWT</td><td>401 未登录</td></tr>
+<tr><td>角色</td><td><code>roles('teacher','admin')</code> 服务端中间件</td><td>403 权限不足</td></tr>
+<tr><td>数据范围</td><td><code>scope()</code> + <code>inClasses()</code> 拼接 SQL 条件</td><td>只返回权限内数据</td></tr>
+<tr><td>前端体验</td><td>router beforeEach + 菜单按 meta.roles 过滤</td><td>重定向工作台并提示</td></tr></table>
+
+<h2><span>5</span>数据模型（9 张表）</h2>
+<table><tr><th style="width:150px">表</th><th>关键字段</th><th style="width:200px">用途</th></tr>
+<tr><td>users</td><td>username, password_hash(scrypt), salt, role, org, status</td><td>账号与角色</td></tr>
+<tr><td>classes</td><td>name, major, head_teacher_id</td><td>班级与班主任归属</td></tr>
+<tr><td>students</td><td>no, class_id, user_id, direction, progress, status</td><td>学员名单与进度</td></tr>
+<tr><td>courses</td><td>name, teacher_id, class_id, status, due_at</td><td>课程</td></tr>
+<tr><td>tasks</td><td>course_id, title, type, class_id, due_at, status</td><td>教学任务</td></tr>
+<tr><td>submissions</td><td>task_id, student_id(唯一), content, score, dims, graded, redline</td><td>提交与批阅</td></tr>
+<tr><td>approvals</td><td>title, type, status, reason, handled_by</td><td>审批单</td></tr>
+<tr><td>announcements</td><td>content, publisher, created_at</td><td>全校公告</td></tr>
+<tr><td>audit_logs</td><td>ts, actor, role, action, target, result</td><td>流程留痕（统一字段口径）</td></tr></table>
+
+<h2><span>6</span>API 清单（统一响应 <code>{code,message,data}</code>）</h2>
+<table><tr><th style="width:190px">分组</th><th>接口</th><th style="width:150px">角色</th></tr>
+<tr><td>认证 auth</td><td>POST /api/auth/login · GET /api/auth/me · POST /api/auth/logout</td><td>全部</td></tr>
+<tr><td>班级 classes</td><td>GET/POST /api/classes · PUT/DELETE /api/classes/:id</td><td>teacher, admin（写）</td></tr>
+<tr><td>学员 students</td><td>GET/POST /api/students（分页/搜索/筛选）· PUT/DELETE /api/students/:id · GET /api/students/:id/profile</td><td>按数据范围</td></tr>
+<tr><td>课程课程与任务</td><td>GET/POST /api/courses · GET/POST /api/tasks · GET /api/my-tasks</td><td>teacher / student</td></tr>
+<tr><td>提交与批阅</td><td>GET/POST /api/submissions · PUT /api/submissions/:id/grade</td><td>student 提交 / teacher 批阅</td></tr>
+<tr><td>审批与公告</td><td>GET /api/approvals · POST /api/approvals/:id/handle · GET/POST /api/announcements</td><td>admin（写）</td></tr>
+<tr><td>治理与统计</td><td>GET /api/users · GET /api/audit-logs · GET /api/dashboard · GET /api/health</td><td>按角色口径</td></tr></table>
+
+<h2><span>7</span>三条代表业务链路</h2>
+<table><tr><th style="width:60px">链路</th><th>查询 → 操作 → 结果</th><th style="width:220px">涉及页面 / 表</th></tr>
+<tr><td>1</td><td>按班主任读取班级 → 建班 / 学员 CRUD（服务端校验归属）→ 名单分页刷新 + audit_logs</td><td>Classes.vue / classes, students</td></tr>
+<tr><td>2</td><td>读取课程与任务 → 发布任务生成待办 / 学员提交（唯一约束）→ 教师四维加权批阅入档</td><td>Courses.vue, MyTasks.vue, Grading.vue / courses, tasks, submissions</td></tr>
+<tr><td>3</td><td>读取待审批单与公告 → 审批（驳回理由必填）/ 发布公告 → 三端工作台横幅联动 + 留痕</td><td>Approvals.vue, Dashboard.vue / approvals, announcements</td></tr></table>
+
+<h2><span>8</span>验收结果（<code>npm run verify</code>）</h2>
+<table><tr><th style="width:60px">项</th><th>内容</th><th style="width:110px">结果</th></tr>
+<tr><td>1–3</td><td>31 个源码文件、编译产物、无原型残留依赖</td><td><span class="tag">通过</span></td></tr>
+<tr><td>4–7</td><td>健康检查、401 拦截、三角色 JWT、错误密码拒绝</td><td><span class="tag">通过</span></td></tr>
+<tr><td>8–9</td><td>服务端 RBAC（教师 403 / 管理员 200）、数据范围隔离（2 班 / 4 班）</td><td><span class="tag">通过</span></td></tr>
+<tr><td>10–12</td><td>班级 CRUD 闭环、重复提交 409 / 越权发布 403、驳回理由必填 400</td><td><span class="tag">通过</span></td></tr>
+<tr><td>13–14</td><td>工作台 KPI 与审计留痕、前端静态托管</td><td><span class="tag">通过</span></td></tr>
+<tr><td>补充</td><td>无头浏览器：登录页渲染、三角色菜单 5/3/7 项、统计卡 4 张</td><td><span class="tag">通过</span></td></tr></table>
+
+<h2><span>9</span>边界与需核实</h2>
+<table><tr><th style="width:170px">事项</th><th>说明</th></tr>
+<tr><td>认证强度</td><td>JWT + scrypt 密码哈希已实现；未接统一认证 / 国网目录，生产接入方式需核实</td></tr>
+<tr><td>数据库选型</td><td>用 node:sqlite（Node 22 实验特性，已加 --no-warnings）；迁移 MySQL / 达梦需调整 schema.sql 类型与连接池</td></tr>
+<tr><td>业务功能范围</td><td>首版为骨架 + 3 条代表链路（11 个业务页面）；其余页面按现有分层模式扩展</td></tr>
+<tr><td>演示种子数据</td><td>班级 / 学员 / 成绩为样例值，不代表真实业务数据；<code>db:init</code> 幂等，删库后重建即可</td></tr>
+<tr><td>生产配置</td><td>JWT_SECRET 默认值仅用于开发；CORS、HTTPS、日志与备份策略需按现场环境核实</td></tr></table>
+
+<div class="foot">电力数智化培训平台源码工程 V1.0 · 运行与接口说明 · 可打印或另存 PDF 随源码交付</div>
+</div></body></html>
