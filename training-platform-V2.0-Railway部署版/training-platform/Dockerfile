@@ -8,6 +8,7 @@ RUN npm ci --prefix backend
 RUN npm ci --prefix frontend
 COPY backend ./backend
 COPY frontend ./frontend
+COPY package.json ./
 RUN npm run build
 
 FROM node:22-bookworm-slim AS runtime
