@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { auth, roles, ok, fail } from '../middleware/auth.js';
-import { audit, now, q1, run } from '../db.js';
+import { audit, now, q, q1, run } from '../db.js';
 import { modelRegistry } from '../modules/ai/model-registry.js';
 
 export const aiRouter = Router();
