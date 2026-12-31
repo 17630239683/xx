@@ -2,6 +2,7 @@
 # Railway 单容器部署：Express 同时提供 /api 与 Vue 静态页面。
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
+COPY package.json ./
 COPY backend/package*.json ./backend/
 COPY frontend/package*.json ./frontend/
 RUN npm ci --prefix backend
